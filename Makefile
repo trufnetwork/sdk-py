@@ -47,10 +47,16 @@ else
 WINGOPY_PYINIT_FIX := true
 endif
 
+# gopy v0.4.10 frees a returned C string only for some functions: struct
+# field getters such as Record.Value leak one string on every read.
+# scripts/free_gopy_strings.py rewrites the generated build.py so the
+# wrapper frees every returned string, and fails the build if the generated
+# code no longer has the shape it expects.
 gopy_build:
 	rm -f src/trufnetwork_sdk_c_bindings/*.so src/trufnetwork_sdk_c_bindings/*.pyd src/trufnetwork_sdk_c_bindings/*.dll
 	gopy gen -output=src/trufnetwork_sdk_c_bindings -vm=python3 -name=trufnetwork_sdk_c_bindings $(DYNAMIC_LINK_FLAG) ./bindings
 	@$(WINGOPY_PYINIT_FIX)
+	python3 scripts/free_gopy_strings.py src/trufnetwork_sdk_c_bindings
 	cd src/trufnetwork_sdk_c_bindings && \
 	$(SUBMAKE_BUILD)
 	if [ `uname` = "Linux" ]; then \

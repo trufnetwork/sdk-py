@@ -20,8 +20,8 @@ This implementation illustrates:
 
 ## System Requirements
 
-- Python 3.8+
-- TRUF.NETWORK Python SDK
+- Python 3.12+
+- TRUF.NETWORK Python SDK. The install command below builds it from source, which needs the [source build prerequisites](../../README.md#source-build-prerequisites).
 - Active TN node access (local or mainnet)
 - Valid stream for data retrieval operations
 

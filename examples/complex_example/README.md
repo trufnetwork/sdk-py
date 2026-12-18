@@ -14,8 +14,9 @@ This example demonstrates the full lifecycle of stream management in the TRUF.NE
 
 ## Prerequisites
 
-- Python 3.8+
+- Python 3.12+
 - `venv` module (usually comes with Python standard library)
+- The [source build prerequisites](../../README.md#source-build-prerequisites): the install step below builds the SDK from source
 - A valid private key for the TRUF.NETWORK gateway
 - Your wallet must **hold `system:network_writer`** or the deployment steps will fail. Contact the TRUF.NETWORK team if you need access.
 

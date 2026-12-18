@@ -8,8 +8,8 @@ If you need help, don't hesitate to [open an issue](https://github.com/trufnetwo
 
 ## Requirements
 
-- Go (for compiling C bindings)
-- Python 3.8 or later
+- Python 3.12. The release wheels are built for CPython 3.12, and CI builds and tests with 3.12 only. `pyproject.toml` accepts 3.12 or newer.
+- Installing from source also needs Go, gopy v0.4.10, goimports, make, a C compiler, the Python 3.12 development headers and, on Linux, patchelf. See [Source build prerequisites](#source-build-prerequisites).
 
 ## Quick Start
 
@@ -33,6 +33,8 @@ If you need help, don't hesitate to [open an issue](https://github.com/trufnetwo
 
 **Alternative: Install from source** (always gets the latest from the `main` branch):
 
+Installing from source compiles the C bindings on your machine, so install the [source build prerequisites](#source-build-prerequisites) first.
+
 If you are using a `pyproject.toml` file for dependency management, add the following:
 
 ```toml
@@ -50,11 +52,55 @@ Then install the dependencies:
 pip install .
 ```
 
-> **Note:** This approach requires Go to be installed for compiling C bindings during installation.
+#### Source build prerequisites
+
+A source install runs `make gopy_build` from `setup.py`. It generates the C bindings with gopy, compiles them with Go and a C compiler, and links them against Python. It needs:
+
+| Prerequisite | Version | How to get it |
+| --- | --- | --- |
+| Go | 1.25.3 or newer (the `go` line in `go.mod`) | [go.dev/doc/install](https://go.dev/doc/install) |
+| gopy | exactly v0.4.10, compiled with Go 1.24 or older | `GOTOOLCHAIN=go1.24.1 go install github.com/go-python/gopy@v0.4.10` |
+| goimports | any recent version | `go install golang.org/x/tools/cmd/goimports@latest` |
+| C compiler | the one `go env CC` names: gcc on Linux, clang on macOS | `build-essential` on Ubuntu, Xcode Command Line Tools on macOS |
+| make | any | `build-essential` on Ubuntu, Xcode Command Line Tools on macOS |
+| Python | 3.12, with its development headers | `python3-dev` and `python3-venv` on Ubuntu 24.04 |
+| patchelf | any, Linux only | `patchelf` on Ubuntu |
+| git | any, to install from a git URL | `git` on Ubuntu |
+
+`go install` writes gopy and goimports to `$(go env GOPATH)/bin` (`$HOME/go/bin` by default), or to `$GOBIN` if it is set. That directory must be on your `PATH`. `pip` installs the Python build dependencies listed in `pyproject.toml`, including `pybindgen`. To run `make gopy_build` yourself, install `pybindgen` into the active environment first (`pip install pybindgen`, or the `dev` extra).
+
+On a fresh Ubuntu 24.04 machine:
+
+```bash
+# C compiler and make, patchelf, Python 3.12 headers and venv, git
+sudo apt-get update
+sudo apt-get install -y build-essential patchelf python3-dev python3-venv git curl
+
+# Go 1.25.3 (other platforms: https://go.dev/dl/)
+curl -fsSL https://go.dev/dl/go1.25.3.linux-amd64.tar.gz | sudo tar -C /usr/local -xz
+export PATH="$PATH:/usr/local/go/bin:$HOME/go/bin"  # add this line to ~/.profile to keep it
+
+# gopy v0.4.10, built with Go 1.24.1, and goimports
+GOTOOLCHAIN=go1.24.1 go install github.com/go-python/gopy@v0.4.10
+go install golang.org/x/tools/cmd/goimports@latest
+
+# Build and install the SDK in a virtual environment
+python3 -m venv .venv
+source .venv/bin/activate
+pip install "trufnetwork-sdk-py@git+https://github.com/trufnetwork/sdk-py.git@main"
+```
+
+On macOS, install the Xcode Command Line Tools (`xcode-select --install`) for clang and for the `install_name_tool` and `otool` commands the Makefile runs there. patchelf is not needed.
+
+Known constraints:
+
+- **gopy is pinned to v0.4.10.** The build depends on what this release generates. The Makefile patches `_trufnetwork_sdk_c_bindings.so`, while gopy v0.6 names the extension after the interpreter, such as `_trufnetwork_sdk_c_bindings.cpython-312-x86_64-linux-gnu.so`. `scripts/free_gopy_strings.py` rewrites the `build.py` that v0.4.10 generates, and the generated Go code imports gopy's `gopyh` package at the version pinned in `go.mod`. `make gopy_build` checks the gopy on your `PATH` first and stops with the install command if it is another version. If it cannot read the version, for example because `gopy` is a wrapper script that runs the real binary, it prints a warning and goes on.
+- **gopy v0.4.10 does not compile with Go 1.25 or newer.** Its dependency `golang.org/x/tools` v0.16.0 fails with `invalid array length -delta * delta`. The SDK itself needs Go 1.25.3 or newer, so the gopy install command sets `GOTOOLCHAIN=go1.24.1`: the go command downloads Go 1.24.1 if it does not have it yet and builds gopy with it. Set `GOTOOLCHAIN` on that line only: exported in your shell, it makes the SDK build run on Go 1.24.1, which stops with `go.mod requires go >= 1.25.3`.
+- **C23 compilers.** gopy v0.4.10 writes `typedef uint8_t bool;` into the generated code, which compilers that default to C23, such as GCC 15, reject. The Makefile compiles the bindings with `-std=gnu17`, so this needs no action.
 
 ## Development
 
-It is recommended to use a virtual environment to develop the SDK.
+It is recommended to use a virtual environment to develop the SDK. The editable install builds the C bindings, so it needs the [source build prerequisites](#source-build-prerequisites).
 
 ```bash
 python -m venv .venv

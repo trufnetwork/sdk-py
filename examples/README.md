@@ -6,8 +6,8 @@ This example demonstrates how to use the TRUF.NETWORK SDK to read records from a
 
 ## Prerequisites
 
-- Python 3.8+
-- TRUF.NETWORK SDK installed
+- Python 3.12+
+- TRUF.NETWORK SDK installed. The install command below builds it from source, which needs the [source build prerequisites](../README.md#source-build-prerequisites).
 - Access to a TRUF.NETWORK node (local or mainnet)
 
 ## Setup

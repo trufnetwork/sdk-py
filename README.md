@@ -84,8 +84,8 @@ On a fresh Ubuntu 24.04 machine:
 sudo apt-get update
 sudo apt-get install -y build-essential patchelf python3-dev python3-venv git curl
 
-# Go 1.25.3 (other platforms: https://go.dev/dl/)
-curl -fsSL https://go.dev/dl/go1.25.3.linux-amd64.tar.gz | sudo tar -C /usr/local -xz
+# Go 1.25.3 for this machine's architecture, amd64 or arm64 (other platforms: https://go.dev/dl/)
+curl -fsSL "https://go.dev/dl/go1.25.3.linux-$(dpkg --print-architecture).tar.gz" | sudo tar -C /usr/local -xz
 export PATH="$PATH:/usr/local/go/bin:$HOME/go/bin"  # add this line to ~/.profile to keep it
 
 # gopy v0.4.10, built with Go 1.24.1, and goimports

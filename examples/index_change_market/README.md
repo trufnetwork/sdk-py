@@ -58,7 +58,8 @@ for the open side.
 ## Prerequisites
 
 - Python 3.12+
-- `trufnetwork-sdk-py` installed (`pip install -e ".[dev]"` from the repository root)
+- `trufnetwork-sdk-py` installed (`pip install -e ".[dev]"` from the repository root). This builds
+  it from source, which needs the [source build prerequisites](../../README.md#source-build-prerequisites).
 - A node carrying **migration 055**, which is what defines `index_change_in_range`. The public
   testnet the example points at has it. **Mainnet does not yet** — repointing `TESTNET_URL` there
   today fails with an unknown action, and it will keep failing until the migration is applied.

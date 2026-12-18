@@ -40,7 +40,9 @@ works against nodes that have `[extensions.tn_local] require_signature = true`.
    to expose the port off-loopback. See `node/docs/development.md` and
    `node/compose.admin.yaml` for the full options.
 
-2. Install the SDK in dev mode (regenerates the cgo bindings if needed):
+2. Install the SDK in dev mode (regenerates the cgo bindings if needed).
+   Building the bindings needs the
+   [source build prerequisites](../../README.md#source-build-prerequisites):
 
    ```bash
    cd /path/to/trufnetwork/sdk-py

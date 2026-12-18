@@ -7,11 +7,22 @@ from setuptools.dist import Distribution
 
 import os
 
+# The bindings build only with this gopy release; scripts/check_gopy_version.py
+# enforces it. gopy v0.4.10 does not compile with Go 1.25 or newer, so the
+# install command builds it with Go 1.24.
+GOPY_VERSION = "v0.4.10"
+GOPY_INSTALL = f"GOTOOLCHAIN=go1.24.1 go install github.com/go-python/gopy@{GOPY_VERSION}"
+
 def check_dependencies():
     if os.system('which go >/dev/null 2>&1') != 0:
         raise RuntimeError("Go is not installed. Install it from https://golang.org/doc/install")
     if os.system('which gopy >/dev/null 2>&1') != 0:
-        raise RuntimeError("gopy is not installed. Install it from https://github.com/go-python/gopy")
+        raise RuntimeError(
+            f"gopy is not installed. The build needs gopy {GOPY_VERSION}. Install it with:\n"
+            f"    {GOPY_INSTALL}\n"
+            "go install writes it to $GOBIN, or to $(go env GOPATH)/bin when GOBIN is not set. "
+            "That directory must be on PATH."
+        )
 
 class CustomInstallCommand(install):
     def run(self):

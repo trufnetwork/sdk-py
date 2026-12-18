@@ -28,6 +28,8 @@ cd ../..
 pip install -e .
 ```
 
+Installing from source compiles the C bindings, so it needs the [source build prerequisites](../../README.md#source-build-prerequisites).
+
 ## Configuration
 
 Create a `.env` file:

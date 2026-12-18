@@ -51,6 +51,9 @@ The agent and the owner are **different keys**:
 Configuration is read from a `.env` file next to the script (real environment variables still
 take precedence, so you can override any value with a shell `export`). `.env` is gitignored.
 
+The editable install below builds the SDK from source, which needs the
+[source build prerequisites](../../README.md#source-build-prerequisites).
+
 ```bash
 # from the repo root
 uv venv .venv && source .venv/bin/activate && uv pip install -e ".[dev]"

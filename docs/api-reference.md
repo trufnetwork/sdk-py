@@ -1097,7 +1097,7 @@ if tx_event['fee_distributions']:
 - Handle errors with specific exception handling to build robust applications.
 
 ## SDK Compatibility
-- Minimum Python Version: 3.8 
+- Minimum Python Version: 3.12
 
 ## Custom Procedure Calls
 

@@ -39,7 +39,7 @@ The example showcases calling custom procedures with different types of argument
 
 ## Prerequisites
 
-- Python 3.8+
+- Python 3.12+
 - TRUF.NETWORK SDK installed
 - A valid RPC endpoint and private key
 

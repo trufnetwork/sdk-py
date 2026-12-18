@@ -52,7 +52,12 @@ endif
 # scripts/free_gopy_strings.py rewrites the generated build.py so the
 # wrapper frees every returned string, and fails the build if the generated
 # code no longer has the shape it expects.
+#
+# Both that script and the patchelf/install_name_tool steps below expect the
+# output of gopy v0.4.10, so scripts/check_gopy_version.py stops the build
+# first when the gopy on PATH is missing or reports any other version.
 gopy_build:
+	python3 scripts/check_gopy_version.py
 	rm -f src/trufnetwork_sdk_c_bindings/*.so src/trufnetwork_sdk_c_bindings/*.pyd src/trufnetwork_sdk_c_bindings/*.dll
 	gopy gen -output=src/trufnetwork_sdk_c_bindings -vm=python3 -name=trufnetwork_sdk_c_bindings $(DYNAMIC_LINK_FLAG) ./bindings
 	@$(WINGOPY_PYINIT_FIX)

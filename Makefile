@@ -34,7 +34,11 @@ export CGO_LDFLAGS_ALLOW := .*
 # and Make precedence gives Makefile assignments priority over env vars
 # (command-line args win over both). `LDFLAGS=... make build` would be
 # silently ignored.
-SUBMAKE_BUILD := make build LDFLAGS="-undefined dynamic_lookup -Wl,-flat_namespace"
+# `-headerpad_max_install_names` leaves room in the extension's load
+# commands for the install_name_tool rewrites in gopy_build. Without it the
+# x86_64 link has too little room and install_name_tool stops with "larger
+# updated load commands do not fit".
+SUBMAKE_BUILD := make build LDFLAGS="-undefined dynamic_lookup -Wl,-flat_namespace -Wl,-headerpad_max_install_names"
 else ifeq ($(UNAME_S),Linux)
 DYNAMIC_LINK_FLAG := -dynamic-link=true
 export CGO_LDFLAGS_ALLOW := .*

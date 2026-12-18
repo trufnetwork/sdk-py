@@ -7,19 +7,25 @@ UNAME_S := $(shell uname)
 # CC the caller set, and both the cgo build and the final link use it.
 export CC := $(shell go env CC) -std=gnu17
 
-# On macOS, decouple both gopy artifacts from a specific libpython:
+# On macOS and Linux, decouple both gopy artifacts from a specific
+# libpython:
 #   * `-dynamic-link=true` switches the #cgo LDFLAGS in the generated .go
 #     file from `-L... -lpython3.12` to LDSHARED-derived flags
-#     (`-undefined dynamic_lookup`), so the Go .so defers Python symbols
-#     to whoever loads it.
+#     (`-undefined dynamic_lookup` on macOS, `-shared` plus the build
+#     Python's own linker flags on Linux), so the Go .so defers Python
+#     symbols to whoever loads it.
 #   * Overriding LDFLAGS for the gopy-emitted sub-make does the same for
 #     the gcc step that links the Python C extension wrapper
 #     (`_trufnetwork_sdk_c_bindings.so`); otherwise gopy hard-codes
 #     `pycfg.LdFlags` regardless of `-dynamic-link`, leaving the wrapper
-#     bound to the build-time libpython and triggering the Homebrew
-#     SIGSEGV the PR is meant to prevent.
-# `-undefined dynamic_lookup` is on cgo's denylist, so widen the allow
-# regex too.
+#     bound to the build-time libpython. On macOS that triggers the
+#     Homebrew SIGSEGV the PR is meant to prevent; on Linux both .so files
+#     carry `NEEDED libpython3.12.so.1.0` and fail to load under a Python
+#     that has no shared libpython (such as the manylinux interpreters).
+# LDSHARED carries flags that cgo rejects by default (`-undefined
+# dynamic_lookup` on macOS, `-fwrapv` in Ubuntu's system Python), so
+# widen the allow regex too. Windows keeps the default: a DLL cannot leave
+# Python symbols unresolved.
 ifeq ($(UNAME_S),Darwin)
 DYNAMIC_LINK_FLAG := -dynamic-link=true
 export CGO_LDFLAGS_ALLOW := .*
@@ -28,7 +34,19 @@ export CGO_LDFLAGS_ALLOW := .*
 # and Make precedence gives Makefile assignments priority over env vars
 # (command-line args win over both). `LDFLAGS=... make build` would be
 # silently ignored.
-SUBMAKE_BUILD := make build LDFLAGS="-undefined dynamic_lookup -Wl,-flat_namespace"
+# `-headerpad_max_install_names` leaves room in the extension's load
+# commands for the install_name_tool rewrites in gopy_build. Without it the
+# x86_64 link has too little room and install_name_tool stops with "larger
+# updated load commands do not fit".
+SUBMAKE_BUILD := make build LDFLAGS="-undefined dynamic_lookup -Wl,-flat_namespace -Wl,-headerpad_max_install_names"
+else ifeq ($(UNAME_S),Linux)
+DYNAMIC_LINK_FLAG := -dynamic-link=true
+export CGO_LDFLAGS_ALLOW := .*
+# An empty LDFLAGS drops `pycfg.LdFlags` (`-L... -lpython3.12` plus the
+# build Python's extra libraries): GNU ld leaves undefined symbols in a
+# shared object for the dynamic loader, which resolves them from the
+# interpreter that imports the extension.
+SUBMAKE_BUILD := make build LDFLAGS=
 else
 SUBMAKE_BUILD := make build
 endif
@@ -65,7 +83,15 @@ gopy_build:
 	cd src/trufnetwork_sdk_c_bindings && \
 	$(SUBMAKE_BUILD)
 	if [ `uname` = "Linux" ]; then \
+		set -e; \
 		patchelf --set-rpath '$$ORIGIN' src/trufnetwork_sdk_c_bindings/_trufnetwork_sdk_c_bindings.so; \
+		for f in src/trufnetwork_sdk_c_bindings/_trufnetwork_sdk_c_bindings.so \
+		         src/trufnetwork_sdk_c_bindings/trufnetwork_sdk_c_bindings_go.so; do \
+			if readelf -d "$$f" | grep -E 'NEEDED.*libpython' >/dev/null; then \
+				echo "FATAL: $$f still needs libpython. It will not load under a Python built without a shared libpython, such as the manylinux interpreters. Verify -dynamic-link=true and the LDFLAGS sub-make override are taking effect."; \
+				exit 1; \
+			fi; \
+		done; \
 	elif [ `uname` = "Darwin" ]; then \
 		set -e; \
 		install_name_tool -id @loader_path/trufnetwork_sdk_c_bindings_go.so \

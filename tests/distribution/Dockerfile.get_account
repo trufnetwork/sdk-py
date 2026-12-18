@@ -36,7 +36,8 @@ COPY . /workspace
 # 6. Python build dependencies
 RUN uv pip install --system setuptools wheel pybindgen build
 
-# 7. Build gopy bindings and wheel (mirrors release-build.yml)
+# 7. Build gopy bindings and wheel from source (release-build.yml builds
+#    the published wheels with cibuildwheel instead)
 RUN make gopy_build \
     && python -m build --wheel --outdir /tmp/wheelhouse
 

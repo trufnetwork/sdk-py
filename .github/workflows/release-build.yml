@@ -13,48 +13,68 @@ permissions:
 
 jobs:
   build-linux:
-    name: Build Linux wheels
-    runs-on: ubuntu-latest
+    name: Build Linux wheels (${{ matrix.arch }})
+    runs-on: ${{ matrix.runs-on }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runs-on: ubuntu-24.04
+            goarch: amd64
+          - arch: aarch64
+            runs-on: ubuntu-24.04-arm
+            goarch: arm64
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - name: Set up Go
-        uses: actions/setup-go@v5
-        with:
-          go-version: '1.24.1'
+      # cibuildwheel builds inside the manylinux_2_28 image and repairs the
+      # wheel with auditwheel, which gives it the manylinux_2_28 tag.
+      # `--only-plat` keeps that one tag, so the file names match the
+      # README; without it, auditwheel also adds every older tag the symbol
+      # versions allow (manylinux_2_5 and manylinux1 on x86_64). The
+      # image's CPython has no shared libpython, so the import test fails
+      # if either gopy .so still needs one. Go is not in the image:
+      # BEFORE_ALL installs it, then gopy and goimports.
+      - name: Build wheels with cibuildwheel
+        uses: pypa/cibuildwheel@v2.21.3
+        env:
+          CIBW_BUILD: cp312-manylinux_${{ matrix.arch }}
+          CIBW_ARCHS_LINUX: ${{ matrix.arch }}
+          CIBW_MANYLINUX_X86_64_IMAGE: manylinux_2_28
+          CIBW_MANYLINUX_AARCH64_IMAGE: manylinux_2_28
+          CIBW_REPAIR_WHEEL_COMMAND_LINUX: auditwheel repair --plat manylinux_2_28_${{ matrix.arch }} --only-plat -w {dest_dir} {wheel}
+          CIBW_ENVIRONMENT_LINUX: >
+            CGO_ENABLED=1
+            PATH=$PATH:/usr/local/go/bin:$HOME/go/bin
+          CIBW_BEFORE_ALL_LINUX: |
+            set -e
+            curl -fsSL https://go.dev/dl/go1.24.1.linux-${{ matrix.goarch }}.tar.gz | tar -C /usr/local -xz
+            go install github.com/go-python/gopy@v0.4.10
+            go install golang.org/x/tools/cmd/goimports@latest
+          CIBW_BEFORE_BUILD_LINUX: |
+            pip install pybindgen setuptools wheel setuptools-scm
+          CIBW_TEST_COMMAND: python -c "from trufnetwork_sdk_py.client import TNClient; print('wheel import ok')"
 
-      - name: Install gopy & goimports
+      # Install the repaired wheel into a clean python:3.12-slim container
+      # (no compiler, no -dev packages) and load the C bindings. This checks
+      # that pip accepts the manylinux tag and that the wheel installs
+      # without build tools. It does not test the libpython link: this
+      # image ships a shared libpython3.12.so, so a wheel that still needs
+      # it would load here too. The readelf check in `make gopy_build` and
+      # the import test above, run by a CPython with no shared libpython,
+      # cover that.
+      - name: Smoke-test wheel in python:3.12-slim
         run: |
-          go install github.com/go-python/gopy@v0.4.10
-          go install golang.org/x/tools/cmd/goimports@latest
-          echo "$HOME/go/bin" >> $GITHUB_PATH
-        shell: bash
-
-      - name: Install system dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y build-essential patchelf
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-
-      - name: Install build tools
-        run: python3 -m pip install --upgrade pip setuptools wheel pybindgen build setuptools-scm
-
-      - name: Build gopy bindings
-        run: make gopy_build
-
-      - name: Build wheels
-        run: python -m build --wheel --outdir wheelhouse
+          docker run --rm -v "$PWD/wheelhouse:/wheelhouse:ro" python:3.12-slim sh -c \
+            'pip install --no-cache-dir /wheelhouse/*.whl && python -c "from trufnetwork_sdk_py.client import TNClient; print(TNClient.__name__)"'
 
       - name: Upload wheels
         uses: actions/upload-artifact@v4
         with:
-          name: wheels-linux
+          name: wheels-linux-${{ matrix.arch }}
           path: wheelhouse/*.whl
 
   build-macos:
@@ -67,10 +87,9 @@ jobs:
           - arch: arm64
             runs-on: macos-15
             goarch: arm64
-          # Uncomment to also publish x86_64 wheels:
-          # - arch: x86_64
-          #   runs-on: macos-13
-          #   goarch: amd64
+          - arch: x86_64
+            runs-on: macos-15-intel
+            goarch: amd64
     steps:
       - uses: actions/checkout@v4
         with:

@@ -8,8 +8,8 @@ These examples demonstrate how to create and interact with binary prediction mar
 
 ## Prerequisites
 
-- Python 3.8+
-- TRUF.NETWORK SDK installed: `pip install trufnetwork-sdk-py`
+- Python 3.12+
+- TRUF.NETWORK SDK installed (see [Installation](../../README.md#installation) in the main README)
 - Access to TRUF.NETWORK testnet
 
 ## Example Scripts

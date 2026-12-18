@@ -73,7 +73,7 @@ Date: 2024-01-16, Value: 106.50
 
 ## Notes
 
-> **Permission note:** This script only *reads* public streams, so no roles are required. Deploying streams needs the `system:network_writer` role; contact the TRUF.NETWORK team to obtain it.
+> **Permission note:** This script only *reads* public streams, so no roles are required. Deploying streams needs no role either; the node charges the signing wallet 100 TRUF for each stream it creates.
 
 - Always handle private keys securely
 - Be mindful of rate limits

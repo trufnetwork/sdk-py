@@ -14,8 +14,8 @@ Attestations are **validator-signed proofs** of query results from the TrufNetwo
 ## Prerequisites
 
 1. **Local TN Node** running on `http://localhost:8484`
-2. **Private key** with `network_writer` role
-3. **Python 3.8+**
+2. **Private key** for a wallet holding at least 40 TRUF to pay the attestation fee (no role is needed)
+3. **Python 3.12+**
 
 ## Installation
 
@@ -54,7 +54,7 @@ Using address: 0x1234...
 === Requesting Attestation ===
 Data Provider: 0x4710a8d8f0d845da110086812a32de6d90d7ff5c
 Stream ID: stai0000000000000000000000000000
-Time Range: 1729000000 to 1729604800
+Action: get_last_record (latest record)
 
 ✓ Attestation requested successfully!
 Request TX ID: 0xabc123...
@@ -85,13 +85,16 @@ Found 3 recent attestations:
 Submit a request for a signed attestation.
 
 ```python
+data_provider = "0x4710a8d8f0d845da110086812a32de6d90d7ff5c"
+stream_id = "stai0000000000000000000000000000"
+
 request_tx_id = client.request_attestation(
-    data_provider="0x4710a8d8f0d845da110086812a32de6d90d7ff5c",
-    stream_id="stai0000000000000000000000000000",
-    action_name="get_record",
-    args=[data_provider, stream_id, from_time, to_time, None, False],
+    data_provider=data_provider,
+    stream_id=stream_id,
+    action_name="get_last_record",
+    args=[data_provider, stream_id, None, None, False],  # before, frozen_at, use_cache
     encrypt_sig=False,
-    max_fee=1000000,
+    max_fee="40000000000000000000",  # 40 TRUF (18 decimals)
     wait=True,
 )
 ```
@@ -99,10 +102,10 @@ request_tx_id = client.request_attestation(
 **Parameters:**
 - `data_provider` (str): 0x-prefixed hex address (42 characters)
 - `stream_id` (str): Stream ID (32 characters)
-- `action_name` (str): Action to attest (e.g., "get_record")
-- `args` (list): Action arguments
+- `action_name` (str): Action to attest. Use a single-row read such as "get_last_record" or "get_first_record"; the node refuses the multi-row actions "get_record", "get_index" and "get_index_change" for attestation
+- `args` (list): Action arguments in the action's order, starting with the same `data_provider` and `stream_id`
 - `encrypt_sig` (bool): Must be False in MVP
-- `max_fee` (int): Maximum fee willing to pay
+- `max_fee` (str): Highest fee you accept, in TRUF with 18 decimals (default "100000000000000000000", 100 TRUF). Every request costs 40 TRUF, and the node refuses it when a nonzero `max_fee` is lower
 - `wait` (bool): Whether to wait for transaction confirmation
 
 **Returns:** Transaction ID (str)

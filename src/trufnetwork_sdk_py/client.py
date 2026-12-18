@@ -1440,7 +1440,9 @@ class TNClient:
         Parameters:
             - stream_id : str
             - use_cache : bool
-            - data_provider : (hex string)
+            - data_provider : Optional[str] (hex string). Defaults to the
+              signer's own address (get_current_account()), so pass it to
+              read a stream someone else deployed
             - date_from : Optional[int] (UNIX)
             - date_to : Optional[int] (UNIX)
             - frozen_at : Optional[int] (UNIX)
@@ -1487,6 +1489,10 @@ class TNClient:
         """
         Get the type of a stream with the given stream ID.
         Returns the type of the stream.
+
+        data_provider defaults to the signer's own address
+        (get_current_account()), so pass it to read a stream someone else
+        deployed.
         """
         data_provider = self._coalesce_str(data_provider)
         return truf_sdk.GetType(self.client, stream_id, data_provider)
@@ -1550,7 +1556,12 @@ class TNClient:
             *,
             use_cache: bool | None = _UNSET,
     ) -> StreamRecord | None | CacheAwareResponse[StreamRecord | None]:
-        """Get the first record of a stream after a given date."""
+        """Get the first record of a stream after a given date.
+
+        data_provider defaults to the signer's own address
+        (get_current_account()), so pass it to read a stream someone else
+        deployed.
+        """
         data_provider = self._coalesce_str(data_provider)
         after_date = self._coalesce_int(after_date)
         frozen_at = self._coalesce_int(frozen_at)
@@ -1610,7 +1621,12 @@ class TNClient:
             *,
             use_cache: bool | None = _UNSET,
     ) -> list[StreamRecord] | CacheAwareResponse[list[StreamRecord]]:
-        """Get index from a stream with the given stream ID."""
+        """Get index from a stream with the given stream ID.
+
+        data_provider defaults to the signer's own address
+        (get_current_account()), so pass it to read a stream someone else
+        deployed.
+        """
         data_provider = self._coalesce_str(data_provider)
         date_from = self._coalesce_int(date_from)
         date_to = self._coalesce_int(date_to)
@@ -2228,7 +2244,10 @@ class TNClient:
         Args:
             data_provider: 0x-prefixed hex address (42 characters)
             stream_id: Stream ID (32 characters)
-            action_name: Action to attest (e.g., "get_record")
+            action_name: Action to attest. Use a single-row read such as
+                "get_last_record" or "get_first_record"; the node refuses the
+                multi-row actions get_record, get_index and
+                get_index_change for attestation.
             args: Action arguments
             encrypt_sig: Whether to encrypt signature (must be False in MVP)
             max_fee: Maximum fee willing to pay as string (NUMERIC(78,0), e.g., "100000000000000000000" for 100 TRUF)
@@ -2238,11 +2257,13 @@ class TNClient:
             Transaction ID (request_tx_id)
 
         Example:
+            >>> data_provider = "0x4710a8d8f0d845da110086812a32de6d90d7ff5c"
+            >>> stream_id = "stai0000000000000000000000000000"
             >>> tx_id = client.request_attestation(
-            ...     data_provider="0x4710a8d8f0d845da110086812a32de6d90d7ff5c",
-            ...     stream_id="stai0000000000000000000000000000",
-            ...     action_name="get_record",
-            ...     args=[data_provider, stream_id, from_time, to_time, None, False],
+            ...     data_provider=data_provider,
+            ...     stream_id=stream_id,
+            ...     action_name="get_last_record",
+            ...     args=[data_provider, stream_id, None, None, False],
             ...     max_fee="100000000000000000000",
             ... )
         """
@@ -2802,7 +2823,7 @@ class TNClient:
                               Use encode_query_components() to create this
             settle_time: Unix timestamp when market can be settled
             max_spread: Maximum spread for LP rewards (1-50 cents)
-            min_order_size: Minimum order size for LP rewards
+            min_order_size: Stored with the market and not enforced on orders (must be at least 1)
             wait: If True, wait for transaction confirmation
 
         Returns:
@@ -3811,7 +3832,11 @@ class TNClient:
         Args:
             data_provider: 0x-prefixed Ethereum address (42 chars)
             stream_id: 32-character stream ID
-            action_id: Action name (e.g., "price_above_threshold", "get_record")
+            action_id: Action name (e.g., "price_above_threshold"). The market
+                settles from an attestation of this action, and the node
+                refuses to attest the multi-row actions get_record, get_index
+                and get_index_change, so a market on one of them cannot
+                settle.
             args: Pre-encoded action arguments (from encode_action_args)
 
         Returns:
@@ -4306,7 +4331,7 @@ class TNClient:
                 values. Legacy testnet aliases are not accepted on mainnet.
             settle_time: Unix timestamp when market can be settled
             max_spread: Maximum spread for LP rewards (1-50 cents)
-            min_order_size: Minimum order size for LP rewards
+            min_order_size: Stored with the market and not enforced on orders (must be at least 1)
             frozen_at: Optional Unix timestamp to freeze the value lookup
             wait: If True, wait for transaction confirmation
 
@@ -4367,7 +4392,7 @@ class TNClient:
                 values. Legacy testnet aliases are not accepted on mainnet.
             settle_time: Unix timestamp when market can be settled
             max_spread: Maximum spread for LP rewards (1-50 cents)
-            min_order_size: Minimum order size for LP rewards
+            min_order_size: Stored with the market and not enforced on orders (must be at least 1)
             frozen_at: Optional Unix timestamp to freeze the value lookup
             wait: If True, wait for transaction confirmation
 
@@ -4430,7 +4455,7 @@ class TNClient:
                 values. Legacy testnet aliases are not accepted on mainnet.
             settle_time: Unix timestamp when market can be settled
             max_spread: Maximum spread for LP rewards (1-50 cents)
-            min_order_size: Minimum order size for LP rewards
+            min_order_size: Stored with the market and not enforced on orders (must be at least 1)
             frozen_at: Optional Unix timestamp to freeze the value lookup
             wait: If True, wait for transaction confirmation
 
@@ -4494,7 +4519,7 @@ class TNClient:
                 values. Legacy testnet aliases are not accepted on mainnet.
             settle_time: Unix timestamp when market can be settled
             max_spread: Maximum spread for LP rewards (1-50 cents)
-            min_order_size: Minimum order size for LP rewards
+            min_order_size: Stored with the market and not enforced on orders (must be at least 1)
             frozen_at: Optional Unix timestamp to freeze the value lookup
             wait: If True, wait for transaction confirmation
 
@@ -4565,7 +4590,7 @@ class TNClient:
                 values. Legacy testnet aliases are not accepted on mainnet.
             settle_time: Unix timestamp when market can be settled
             max_spread: Maximum spread for LP rewards (1-50 cents)
-            min_order_size: Minimum order size for LP rewards
+            min_order_size: Stored with the market and not enforced on orders (must be at least 1)
             min_change: Lower bound in percent, inclusive, as a decimal string.
                 None strikes an open tail, which is how the bottom bucket of a
                 set is struck.
@@ -4688,7 +4713,7 @@ class TNClient:
             bridge: Bridge namespace. Mainnet: "eth_usdc" or "eth_truf".
             settle_time: Unix timestamp when market can be settled
             max_spread: Maximum spread for LP rewards (1-50 cents)
-            min_order_size: Minimum order size for LP rewards
+            min_order_size: Stored with the market and not enforced on orders (must be at least 1)
             wait: If True, wait for transaction confirmation
 
         Returns:
@@ -4803,7 +4828,7 @@ class TNClient:
             bridge: Bridge namespace. Mainnet: "eth_usdc" or "eth_truf".
             settle_time: Unix timestamp when market can be settled
             max_spread: Maximum spread for LP rewards (1-50 cents)
-            min_order_size: Minimum order size for LP rewards
+            min_order_size: Stored with the market and not enforced on orders (must be at least 1)
             min_value: Lower bound, inclusive, as a decimal string; None for an
                 open tail
             max_value: Upper bound, exclusive; None for an open tail. Passing
@@ -4881,7 +4906,7 @@ class TNClient:
             bridge: Bridge namespace. Mainnet: "eth_usdc" or "eth_truf".
             settle_time: Unix timestamp when market can be settled
             max_spread: Maximum spread for LP rewards (1-50 cents)
-            min_order_size: Minimum order size for LP rewards
+            min_order_size: Stored with the market and not enforced on orders (must be at least 1)
             min_change: Lower bound in percent, inclusive; None for an open tail
             max_change: Upper bound in percent, exclusive; None for an open
                 tail. Passing None for both is refused.

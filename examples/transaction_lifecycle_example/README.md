@@ -177,9 +177,9 @@ Data Provider: 0x...
    - **Cause**: Race condition - deployment not complete
    - **Solution**: Use `wait_for_tx()` after `deploy_stream()`
 
-2. **"Permission denied" errors**
-   - **Cause**: Account lacks `system:network_writer` role
-   - **Solution**: Contact TRUF.NETWORK team for role assignment
+2. **"Insufficient balance for stream creation" errors**
+   - **Cause**: The account holds less than 100 TRUF for each stream it deploys (no role is needed)
+   - **Solution**: Fund the account with TRUF before deploying
 
 3. **Network connection errors**
    - **Cause**: Endpoint unreachable or invalid private key

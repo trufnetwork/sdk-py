@@ -18,13 +18,21 @@ If you need help, don't hesitate to [open an issue](https://github.com/trufnetwo
 **To install the latest version:**
 
 1. Visit the [**releases page**](https://github.com/trufnetwork/sdk-py/releases/latest)
-2. Download the wheel file (`.whl`) for your platform:
-    - **Linux**: `*manylinux*.whl`
-    - **macOS**: `*macosx*.whl`
-3. Install using pip:
+2. Download the wheel file (`.whl`) for your platform. Every wheel is built for CPython 3.12 (`cp312`):
+    - **Linux x86_64**: `*-cp312-cp312-manylinux_2_28_x86_64.whl`
+    - **Linux aarch64 (ARM64)**: `*-cp312-cp312-manylinux_2_28_aarch64.whl`
+    - **macOS Apple silicon**: `*-cp312-cp312-macosx_11_0_arm64.whl`
+    - **macOS Intel**: `*-cp312-cp312-macosx_11_0_x86_64.whl`
+
+   The Linux wheels need glibc 2.28 or later. There is no wheel for Windows, for musl-based Linux such as Alpine, or for Python 3.13 and later; those need the source install below.
+3. Install using pip, inside a virtual environment:
    ```bash
+   python3.12 -m venv .venv
+   source .venv/bin/activate
    pip install /path/to/downloaded/wheel.whl
    ```
+
+   On Ubuntu, `venv` needs the `python3.12-venv` package first (`sudo apt install python3.12-venv`).
 
    Or install directly from the URL (right-click the wheel file → copy link):
    ```bash

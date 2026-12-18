@@ -20,8 +20,9 @@ Attestations are **validator-signed proofs** of query results from the TrufNetwo
 ## Installation
 
 ```bash
-# Install SDK
-pip install trufnetwork-sdk-py
+# Install the wheel for your platform from
+# https://github.com/trufnetwork/sdk-py/releases/latest
+pip install /path/to/downloaded/wheel.whl
 
 # Or install from source
 cd ../..

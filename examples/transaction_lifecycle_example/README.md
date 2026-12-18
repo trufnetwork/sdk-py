@@ -27,16 +27,13 @@ client.insert_record(stream_id, record)  # Now guaranteed to succeed
 
 ### Prerequisites
 
-1. **Python 3.8+** and the TRUF.NETWORK Python SDK installed
+1. **Python 3.12+** and the TRUF.NETWORK Python SDK installed
 2. **Private key** for transaction signing
 3. **Network access** to TRUF.NETWORK mainnet or local node
 
 ### Setup
 
-1. **Install the SDK** (if not already installed):
-   ```bash
-   pip install https://github.com/trufnetwork/sdk-py/releases/download/v0.3.2/trufnetwork_sdk_py-0.3.2-py3-none-manylinux_2_28_x86_64.whl
-   ```
+1. **Install the SDK** (if not already installed): see [Installation](../../README.md#installation) in the main README.
 
 2. **Update the private key** in `main.py`:
    ```python

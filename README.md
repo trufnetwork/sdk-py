@@ -286,11 +286,9 @@ For the full example, refer to the [Complex Example README](./examples/complex_e
 
 ## Role-based Permissions
 
-> **Heads-up:** Deploying streams requires the `system:network_writer` role; reading public streams is permissionless.
+> **Heads-up:** Deploying streams and requesting attestations need no role. The node charges the signing wallet 100 TRUF for each stream it creates and 40 TRUF for each attestation request. Reading public streams is permissionless.
 
-Don't have the role? Contact the TRUF.NETWORK team to get whitelisted.
-
-Check your role status using the **Role Management** APIs in the [API Reference](./docs/api-reference.md#role-management).
+The `system:network_writer` role still gates the node's own admin actions, such as `create_data_provider`. Check role membership using the **Role Management** APIs in the [API Reference](./docs/api-reference.md#role-management).
 
 ## Stream Creation and Management
 
@@ -435,13 +433,16 @@ import time
 
 client = TNClient("https://gateway.mainnet.truf.network", "YOUR_PRIVATE_KEY")
 
-# Request attestation
+data_provider = "0x4710a8d8f0d845da110086812a32de6d90d7ff5c"
+stream_id = "stai0000000000000000000000000000"
+
+# Request attestation of the stream's latest record
 request_tx_id = client.request_attestation(
-    data_provider="0x4710a8d8f0d845da110086812a32de6d90d7ff5c",
-    stream_id="stai0000000000000000000000000000",
-    action_name="get_record",
-    args=[data_provider, stream_id, from_time, to_time, None, False],
-    max_fee=1000000,
+    data_provider=data_provider,
+    stream_id=stream_id,
+    action_name="get_last_record",
+    args=[data_provider, stream_id, None, None, False],  # before, frozen_at, use_cache
+    max_fee="40000000000000000000",  # 40 TRUF (18 decimals), the attestation fee
 )
 
 # Wait for validator signature (poll every 2 seconds)
@@ -464,6 +465,8 @@ print(f"Query returned {len(parsed.result)} rows")
 # Use signed payload in smart contract
 print(f"Signed attestation: {payload.hex()}")
 ```
+
+Attest a single-row read such as `get_last_record` or `get_first_record`. The node refuses the multi-row actions `get_record`, `get_index` and `get_index_change` for attestation. Every request costs 40 TRUF and needs no role.
 
 ### Complete Workflow
 

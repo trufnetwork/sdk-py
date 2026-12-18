@@ -35,7 +35,9 @@ half an hour.
 
 ## Prerequisites
 
-A local node with migrations applied + the dev key whitelisted. From the
+A local node with migrations applied. Deploying the stream needs no role, but
+the node charges the signer 100 TRUF for the stream and 1 TRUF for each
+`insert_records` transaction, so the dev key needs a TRUF balance. From the
 `node` repo:
 
 ```bash
@@ -44,9 +46,10 @@ PATH="$(pwd)/.build:$PATH" task action:migrate:dev                 # apply migra
 ```
 
 The dev key is `0000000000000000000000000000000000000000000000000000000000000001`,
-which derives to address `0x7E5F4552091A69125d5DfCb7b8C2659029395Bdf`. Both
-`task action:migrate:dev` and the `single:start` defaults wire this address as
-the DB owner and grant it `system:network_writer`.
+which derives to address `0x7E5F4552091A69125d5DfCb7b8C2659029395Bdf`. The
+`single:start` defaults wire this address as the DB owner, and
+`task action:migrate:dev` grants it `system:network_writer`, which this example
+does not need.
 
 ## Running
 
@@ -101,7 +104,8 @@ Total verified: 25 records
   )
   ```
 - **Testnet/mainnet**: change `TEST_PROVIDER_URL` and the private key. Note
-  that the account must hold `system:network_writer` to deploy streams.
+  that deploying a stream needs no role, but the node charges the account
+  100 TRUF for each stream it creates.
 
 ## Related
 

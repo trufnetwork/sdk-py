@@ -46,7 +46,7 @@ YEAR_IN_SECONDS = 31_536_000
 BRIDGE = "hoodi_tt2"
 
 MAX_SPREAD = 10  # cents, for LP reward eligibility
-MIN_ORDER_SIZE = 1_000_000_000_000_000_000  # 1 token
+MIN_ORDER_SIZE = 1_000_000_000_000_000_000  # stored with the market, not enforced on orders
 
 # The buckets of one market set. Every bucket shares an observation time and an
 # interval and differs only in where it is struck, so exactly one of them can

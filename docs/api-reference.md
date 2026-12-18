@@ -43,11 +43,9 @@ market_index_stream_id = generate_stream_id('market_index')
 
 ## Stream Deployment
 
-> **Note: Stream Deployment Permissions**
+> **Note: Stream Deployment Fee**
 >
-> Deploying new streams on the TRUF.NETWORK requires the `system:network_writer` role.
->
-> If you're interested in deploying streams, please contact the TRUF.NETWORK team for assistance.
+> Deploying streams needs no role. The node charges the signing wallet 100 TRUF for each stream it creates, through `deploy_stream` and `batch_deploy_streams` alike, and refuses the deployment when the wallet's TRUF balance is too low.
 
 ### `client.deploy_stream(stream_id: str, stream_type: str = truf_sdk.StreamTypePrimitive, wait: bool = True, allow_zeros: bool = False) -> str`
 Deploys a new stream to the TRUF.NETWORK.
@@ -339,7 +337,7 @@ Retrieves records from a stream with advanced filtering.
 
 #### Parameters
 - `stream_id: str` - Target stream
-- `data_provider: Optional[str]` - Specific data provider
+- `data_provider: Optional[str]` - Address of the stream's data provider. Defaults to the signer's own address (`client.get_current_account()`), so pass it to read a stream someone else deployed
 - `date_from: Optional[int]` - Start timestamp
 - `date_to: Optional[int]` - End timestamp
 - `frozen_at: Optional[int]` - Timestamp for frozen state
@@ -367,7 +365,7 @@ Get the first record of a stream after a given date. Supports cache-aware respon
 
 #### Parameters
 - `stream_id: str` - Target stream
-- `data_provider: Optional[str]` - Specific data provider
+- `data_provider: Optional[str]` - Address of the stream's data provider. Defaults to the signer's own address (`client.get_current_account()`), so pass it to read a stream someone else deployed
 - `after_date: Optional[int]` - Find first record after this timestamp
 - `frozen_at: Optional[int]` - Timestamp for frozen state
 - `use_cache: Optional[bool]` - Enable cache-aware response format
@@ -390,7 +388,7 @@ Get the type of a stream (primitive or composed).
 
 #### Parameters
 - `stream_id: str` - Stream identifier
-- `data_provider: Optional[str]` - Specific data provider
+- `data_provider: Optional[str]` - Address of the stream's data provider. Defaults to the signer's own address (`client.get_current_account()`), so pass it to read a stream someone else deployed
 
 #### Returns
 - `str` - Stream type ("primitive" or "composed")
@@ -415,6 +413,7 @@ index(t) = 100 × value(t) / value(baseDate)
 Typical use-cases include CPI or stock-index style charts where you want to visualise growth relative to a fixed point in time.
 
 #### Additional Parameters
+- `data_provider: Optional[str]` - Address of the stream's data provider. As in `get_records`, it defaults to the signer's own address (`client.get_current_account()`), so pass it to read a stream someone else deployed.
 - `base_date: Optional[int]` – Unix timestamp to use as the rebasing point.  If omitted the server falls back to the stream's `default_base_time` metadata or, if that is missing, the first ever record.
 
 #### Example
@@ -745,7 +744,7 @@ for member in members:
 
 | Role Namespace | Example | Who can create/manage | Typical purpose |
 |----------------|---------|-----------------------|-----------------|
-| `system:`      | `system:network_writer` | Core protocol maintainers | Gate network-wide operations (e.g. create streams) |
+| `system:`      | `system:network_writer` | Core protocol maintainers | Gate the node's admin actions (e.g. `create_data_provider`, the settlement and LP rewards config). Creating streams and requesting attestations need no role |
 | `<wallet>:`    | `0x1234…abcd:pro_subscribers` | The wallet prefix (owner) | Business-specific read/write groups |
 
 > Tip: You can list all roles owned by a wallet with `client.list_role_members(owner, role_name)`.
@@ -1153,7 +1152,7 @@ Create a binary prediction market that settles TRUE if the stream value exceeds 
 - `bridge: str` - Bridge namespace (`hoodi_tt2`)
 - `settle_time: int` - Unix timestamp when market can be settled
 - `max_spread: int` - Maximum spread for LP rewards (1-50 cents)
-- `min_order_size: int` - Minimum order size for LP rewards
+- `min_order_size: int` - Stored with the market and not enforced on orders (must be at least 1)
 - `frozen_at: int | None` - Optional Unix timestamp to freeze the value lookup
 - `wait: bool` - If True, wait for transaction confirmation (default: True)
 
@@ -1174,7 +1173,7 @@ tx_hash = client.create_price_above_threshold_market(
     bridge="hoodi_tt2",
     settle_time=settle_time,
     max_spread=10,
-    min_order_size=1_000_000_000_000_000_000,  # 1 token
+    min_order_size=1_000_000_000_000_000_000,  # stored with the market, not enforced on orders
 )
 ```
 
@@ -1237,7 +1236,7 @@ inflation *rate* while reading a stream that publishes an index *level*.
 - `bridge: str` - Bridge namespace (`hoodi_tt2`)
 - `settle_time: int` - Unix timestamp when market can be settled
 - `max_spread: int` - Maximum spread for LP rewards (1-50 cents)
-- `min_order_size: int` - Minimum order size for LP rewards
+- `min_order_size: int` - Stored with the market and not enforced on orders (must be at least 1)
 - `min_change: str | None` - Lower bound in percent, inclusive. `None` strikes an open tail
 - `max_change: str | None` - Upper bound in percent, exclusive. `None` strikes an open tail
 - `base_time: int | None` - Optional index base date
@@ -1508,7 +1507,7 @@ Get detailed information about a market.
   while `settled` is False, and **refunded** while `settled` is True; see
   [Refunded markets](#refunded-markets)
 - `max_spread: int` - Maximum spread for LP rewards
-- `min_order_size: int` - Minimum order size
+- `min_order_size: int` - Stored with the market and not enforced on orders
 
 **Example:**
 ```python
@@ -1520,14 +1519,17 @@ print(f"Market {market['id']} - Settled: {market['settled']}")
 List markets with optional filtering.
 
 **Parameters:**
-- `settled_filter: bool | None` - None=all markets, True=unsettled only, False=settled only (default: None)
+- `settled_filter: bool | None` - None=all markets, True=settled only (refunded markets included), False=unsettled only (default: None)
 - `limit: int` - Maximum results (default: 100)
 - `offset: int` - Pagination offset (default: 0)
 
 **Example:**
 ```python
 # Get unsettled markets
-unsettled = client.list_markets(settled_filter=True, limit=10)
+unsettled = client.list_markets(settled_filter=False, limit=10)
+
+# Get settled markets, refunded ones included
+settled = client.list_markets(settled_filter=True, limit=10)
 
 # Get all markets
 all_markets = client.list_markets()

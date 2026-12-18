@@ -17,7 +17,7 @@ To use a different network, set the PROVIDER_URL environment variable.
 
 Prerequisites:
 - Access to TN network (defaults to https://gateway.mainnet.truf.network)
-- Private key with network_writer role
+- Private key for a wallet holding at least 40 TRUF for the fee (no role is needed)
 - Test stream with data
 """
 
@@ -47,16 +47,13 @@ def main():
     data_provider = "0x4710a8d8f0d845da110086812a32de6d90d7ff5c"
     stream_id = "stai0000000000000000000000000000"
 
-    # Prepare query parameters (last 7 days)
-    now = int(time.time())
-    week_ago = now - (7 * 24 * 60 * 60)
-
-    # Arguments for get_record action
+    # Arguments for get_last_record, which returns a single row. The node
+    # refuses the multi-row actions (get_record, get_index,
+    # get_index_change) for attestation.
     args = [
         data_provider,
         stream_id,
-        week_ago,
-        now,
+        None,   # before (None reads the latest record)
         None,   # frozen_at
         False,  # use_cache (will be forced to false by node for attestation)
     ]
@@ -64,14 +61,14 @@ def main():
     print("=== Requesting Attestation ===")
     print(f"Data Provider: {data_provider}")
     print(f"Stream ID: {stream_id}")
-    print(f"Time Range: {week_ago} to {now}\n")
+    print("Action: get_last_record (latest record)\n")
 
     # Request attestation
     try:
         request_tx_id = client.request_attestation(
             data_provider=data_provider,
             stream_id=stream_id,
-            action_name="get_record",
+            action_name="get_last_record",
             args=args,
             encrypt_sig=False,
             max_fee="100000000000000000000",  # 100 TRUF (100 * 10^18)
@@ -132,7 +129,7 @@ def main():
                 print(f"   Stream ID: {parsed.stream_id}")
                 print(f"   Action ID: {parsed.action_id}")
 
-                print(f"\n📊 Attested Query Result (from get_record):")
+                print(f"\n📊 Attested Query Result (from get_last_record):")
                 if len(parsed.result) == 0:
                     print("   No records found")
                 else:

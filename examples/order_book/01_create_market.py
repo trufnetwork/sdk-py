@@ -28,7 +28,7 @@ DATA_PROVIDER = "0xe5252596672cd0208a881bdb67c9df429916ba92"
 THRESHOLD = "60000"  # Will BTC be above $60,000?
 BRIDGE = "hoodi_tt2"  # USDC collateral
 MAX_SPREAD = 10  # 10 cents max spread for LP rewards
-MIN_ORDER_SIZE = 1_000_000_000_000_000_000  # 1 USDC (18 decimals)
+MIN_ORDER_SIZE = 1_000_000_000_000_000_000  # stored with the market, not enforced on orders
 
 
 def main():
@@ -60,7 +60,7 @@ def main():
     print(f"Settlement Timestamp: {settle_timestamp}")
     print(f"Collateral: {BRIDGE}")
     print(f"Max Spread: {MAX_SPREAD} cents")
-    print(f"Min Order Size: {MIN_ORDER_SIZE / 1e18} tokens")
+    print(f"Min Order Size: {MIN_ORDER_SIZE}")
 
     # Create the market
     print("\n--- Creating Market ---")

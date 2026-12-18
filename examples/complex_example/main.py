@@ -16,9 +16,8 @@ def create_example_streams(client):
     6. Reading records from streams
     7. Cleaning up (destroying) streams
     
-    ⚠️  **Permissions:** Running this example requires the calling wallet to
-    hold the `system:network_writer` role. Contact the TRUF.NETWORK team to
-    obtain the role before executing the script.
+    ⚠️  **Fees:** Running this example needs no role, but the node charges the
+    calling wallet 100 TRUF for each stream it deploys.
     """
     # Generate unique stream IDs
     market_stream_id = generate_stream_id("market_performance")

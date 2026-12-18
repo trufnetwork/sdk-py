@@ -40,15 +40,28 @@ from .client import RecordBatch, TNClient
 
 
 class BulkInsertError(Exception):
-    """Raised when BulkInserter fails to broadcast a chunk or drain inflight
-    transactions after exhausting retries.
+    """Raised when BulkInserter fails to broadcast a chunk after exhausting
+    retries, when a chunk's transaction is included in a block but fails, or
+    when waiting for inflight transactions fails.
+
+    When ``drain_failure`` is False, the chunk at ``failed_chunk_index``
+    failed in one of two ways:
+
+    * Its broadcast failed. ``len(tx_hashes) == failed_chunk_index``, and the
+      workload can resume from ``records[failed_chunk_index * batch_size:]``.
+    * Its transaction was included but failed, for example because the wallet
+      may not write to the stream. The message carries the node's result code
+      and log, ``tx_hashes[failed_chunk_index]`` is the failed transaction, and
+      ``len(tx_hashes) > failed_chunk_index``. The hashes after it were
+      broadcast but not checked and may have succeeded, so resuming from
+      ``failed_chunk_index`` can insert their records twice and charge the
+      write fee again. Check each of them first and resend only the chunks
+      that did not succeed.
 
     Attributes
     ----------
     tx_hashes : list[str]
-        Tx hashes broadcast successfully before the failure. Use this to
-        recover: when ``drain_failure`` is False, resume the workload from
-        ``records[failed_chunk_index * batch_size:]``.
+        Tx hashes broadcast before the failure, in submission order.
     drain_failure : bool
         True when all chunks were broadcast successfully but the final
         ``WaitTx`` drain failed. In that case ``tx_hashes`` is the full set
@@ -162,11 +175,13 @@ class BulkInserter:
         Records are flattened across batches and chunked by batch_size.
         Each chunk becomes one insert_records transaction.
 
-        On chunk failure after retries, raises BulkInsertError. The
-        exception carries the partial tx hashes (``tx_hashes`` attribute),
-        the failing chunk index (``failed_chunk_index``), and a flag
-        indicating whether the failure was during broadcast or during the
-        final drain (``drain_failure``).
+        Raises BulkInsertError when a chunk's broadcast fails after
+        retries, when a chunk's transaction is included in a block but
+        fails, or when waiting for the transactions fails. The exception
+        carries the tx hashes broadcast so far (``tx_hashes`` attribute),
+        the failing chunk index (``failed_chunk_index``), and a flag that
+        is True only when the wait itself failed (``drain_failure``). See
+        BulkInsertError for how to resume safely.
         """
         if not batches:
             return []

@@ -276,14 +276,27 @@ count, not by stream.
 
 #### Raises
 
-`BulkInsertError` — chunk failed after exhausting retries. The exception carries:
+`BulkInsertError` — a chunk's broadcast failed after exhausting retries, a chunk's transaction was included in a block but failed, or waiting for the transactions failed. The exception carries:
 
 - `tx_hashes: List[str]` — tx hashes broadcast successfully before the failure
 - `drain_failure: bool` — `True` when all chunks broadcast but the final `WaitTx` failed
-- `failed_chunk_index: int` — index of the failing chunk (broadcast failure) or total chunks broadcast (drain failure)
+- `failed_chunk_index: int` — index of the failing chunk (broadcast or transaction failure) or total chunks broadcast (drain failure)
 
-Use these to recover: when `drain_failure` is `False`, resume from
-`records[failed_chunk_index * batch_size:]` after fixing the underlying issue.
+Use these to recover. When `drain_failure` is `False`, the chunk failed in one
+of two ways:
+
+- Its broadcast failed. `len(tx_hashes)` equals `failed_chunk_index`, and you
+  can resume from `records[failed_chunk_index * batch_size:]` after fixing the
+  underlying issue.
+- Its transaction was included in a block but failed, for example because the
+  wallet may not write to the stream. The message carries the node's result
+  code and log, `tx_hashes[failed_chunk_index]` is the failed transaction, and
+  `len(tx_hashes)` is greater than `failed_chunk_index`. The hashes after it
+  were broadcast but not checked and may have succeeded. Resuming from
+  `failed_chunk_index` sends them again, which inserts their records a second
+  time and charges the write fee again, so check each of them first and resend
+  only the chunks that did not succeed.
+
 When `drain_failure` is `True`, all hashes are in `tx_hashes` — investigate
 inclusion separately (the broadcast itself succeeded).
 

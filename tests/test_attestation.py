@@ -138,16 +138,25 @@ class TestAttestationInputValidation:
         with pytest.raises(ValueError, match="order_by must be one of"):
             client.list_attestations(order_by="invalid_column asc")
 
+    @pytest.mark.parametrize(
+        "order_by", ["signed_height asc", "signed_height desc", "Signed_Height Desc"]
+    )
+    def test_list_attestations_rejects_signed_height(self, client, order_by):
+        """Test that signed_height, which the node does not sort by, is refused"""
+        with pytest.raises(
+            ValueError,
+            match="^order_by must be one of: created_height asc, created_height desc$",
+        ):
+            client.list_attestations(order_by=order_by)
+
     def test_list_attestations_valid_order_by_values(self, client):
         """Test that all valid order_by values are accepted (case-insensitive)"""
         # These should not raise exceptions (they'll fail later trying to connect)
         valid_values = [
             "created_height asc",
             "created_height desc",
-            "signed_height asc",
-            "signed_height desc",
             "CREATED_HEIGHT ASC",  # Case insensitive
-            "Signed_Height Desc",  # Mixed case
+            "Created_Height Desc",  # Mixed case
         ]
 
         for order_by in valid_values:

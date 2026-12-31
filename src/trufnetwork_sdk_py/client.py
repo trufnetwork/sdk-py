@@ -2360,10 +2360,6 @@ class TNClient:
             order_by: Sort order, one of:
                 - "created_height asc"
                 - "created_height desc" (default)
-                - "signed_height asc"
-                - "signed_height desc"
-                The node sorts by created_height only. For the signed_height
-                values it returns the default order.
 
         Returns:
             List of attestation metadata
@@ -2393,8 +2389,6 @@ class TNClient:
         valid_order_by = [
             "created_height asc",
             "created_height desc",
-            "signed_height asc",
-            "signed_height desc",
         ]
         if order_by is not None and order_by.lower() not in valid_order_by:
             raise ValueError(f"order_by must be one of: {', '.join(valid_order_by)}")

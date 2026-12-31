@@ -5,6 +5,7 @@ These tests focus on input validation and error handling.
 """
 
 import pytest
+import trufnetwork_sdk_c_bindings.exports as truf_sdk
 from trufnetwork_sdk_py.client import TNClient
 
 # Test configuration
@@ -149,26 +150,27 @@ class TestAttestationInputValidation:
         ):
             client.list_attestations(order_by=order_by)
 
-    def test_list_attestations_valid_order_by_values(self, client):
-        """Test that all valid order_by values are accepted (case-insensitive)"""
-        # These should not raise exceptions (they'll fail later trying to connect)
-        valid_values = [
+    @pytest.mark.parametrize(
+        "order_by",
+        [
             "created_height asc",
             "created_height desc",
             "CREATED_HEIGHT ASC",  # Case insensitive
             "Created_Height Desc",  # Mixed case
-        ]
+        ],
+    )
+    def test_list_attestations_valid_order_by_values(self, client, monkeypatch, order_by):
+        """Test that every valid order_by value is sent to the node in lowercase"""
+        sent = []
 
-        for order_by in valid_values:
-            # We expect this to fail with connection error, not validation error
-            try:
-                client.list_attestations(order_by=order_by, limit=1)
-            except ValueError as e:
-                # Should not be a validation error about order_by
-                assert "order_by must be one of" not in str(e)
-            except Exception:
-                # Connection or other errors are fine - we just want to pass validation
-                pass
+        def list_attestations(_client, _requester, _limit, _offset, order):
+            sent.append(order)
+            return []
+
+        monkeypatch.setattr(truf_sdk, "ListAttestations", list_attestations)
+
+        assert client.list_attestations(order_by=order_by, limit=1) == []
+        assert sent == [order_by.lower()]
 
 
 class TestAttestationTypeConversions:
